@@ -393,6 +393,8 @@ namespace Conformance
         void InitializeResources();
         void CheckFramebuffer(GLuint fb) const;
 
+        void Flush() override;
+
         void ClearSwapchainCache() override;
         void ShutdownDevice() override;
 
@@ -714,6 +716,27 @@ namespace Conformance
         }
         else {
             ksGpuContext_UnsetCurrent(&window.context);
+        }
+    }
+
+    void OpenGLGraphicsPlugin::Flush()
+    {
+        if (!deviceInitialized) {
+            return;
+        }
+
+        // glFinish only waits for commands issued on the context that is current on this thread,
+        // and some tests release the context from the main thread.
+        const bool wasCurrent = ksGpuContext_CheckCurrent(&window.context);
+        if (!wasCurrent) {
+            MakeCurrent(true);
+        }
+
+        // Not checking for errors, as glFinish has none of its own and this would throw for any earlier unrelated error.
+        glFinish();
+
+        if (!wasCurrent) {
+            MakeCurrent(false);
         }
     }
 

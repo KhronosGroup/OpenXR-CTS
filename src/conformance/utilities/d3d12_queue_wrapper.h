@@ -38,6 +38,10 @@ namespace Conformance
         /// CPU wait on the most recently-signaled fence value
         void CPUWaitOnFence();
 
+        /// Signal the fence with a new value and CPU wait on it, so that everything submitted to the queue before this call
+        /// has completed. Unlike @ref CPUWaitOnFence this includes work not submitted through this wrapper, such as by the runtime.
+        void CPUWaitForIdle();
+
         /// GPU wait in this queue on some other fence
         void GPUWaitOnOtherFence(ID3D12Fence* otherFence, uint64_t otherFenceValue);
 

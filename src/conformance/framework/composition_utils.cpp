@@ -332,6 +332,12 @@ namespace Conformance
         }
         m_spaces.clear();
 
+        // All submitted graphics API commands that refer to swapchain
+        // must have completed execution before calling xrDestroySwapchain.
+        if (GetGlobalData().IsUsingGraphicsPlugin()) {
+            GetGlobalData().graphicsPlugin->Flush();
+        }
+
         for (auto swapchain : m_createdSwapchains) {
             xrDestroySwapchain(swapchain.first);
         }
@@ -670,6 +676,12 @@ namespace Conformance
 
     void CompositionHelper::DestroySwapchain(XrSwapchain swapchain)
     {
+        // All submitted commands that refer to the swapchain must have completed before destroying it,
+        // including those submitted by the runtime.
+        if (GetGlobalData().IsUsingGraphicsPlugin()) {
+            GetGlobalData().graphicsPlugin->Flush();
+        }
+
         // Drop all associated resources.
         auto it = m_swapchainImages.find(swapchain);
         if (it != m_swapchainImages.end())

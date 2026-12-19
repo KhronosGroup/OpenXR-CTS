@@ -179,23 +179,16 @@ namespace Conformance
         // gripPoseAction is an XrAction for grip pose.
         XrAction gripPoseAction;
 
-#if defined(XR_USE_GRAPHICS_API_VULKAN)
-        // Guards access to vulkan queue
+        // Guards access to the graphics queue, and calls to IGraphicsPlugin::Flush which is not thread-safe.
         //
         // XR_KHR_vulkan_enable / XR_KHR_vulkan_enable2
         // Access to the VkQueue must be externally synchronized for xrBeginFrame, xrEndFrame, xrAcquireSwapchainImage, xrReleaseSwapchainImage
-        std::mutex vulkanQueueMutex;
+        std::mutex graphicsQueueMutex;
 
-        std::unique_lock<std::mutex> LockQueueIfVulkan(const GlobalData& globalData)
+        std::unique_lock<std::mutex> LockGraphicsQueue()
         {
-            if (globalData.IsInstanceExtensionEnabled(XR_KHR_VULKAN_ENABLE_EXTENSION_NAME) ||
-                globalData.IsInstanceExtensionEnabled(XR_KHR_VULKAN_ENABLE2_EXTENSION_NAME)) {
-                return std::unique_lock<std::mutex>(vulkanQueueMutex);
-            }
-            return {};
+            return std::unique_lock<std::mutex>(graphicsQueueMutex);
         }
-
-#endif  // defined(XR_USE_GRAPHICS_API_VULKAN)
 
 #if defined(XR_USE_GRAPHICS_API_OPENGL)
         // Guards access to OpenGL context
@@ -757,9 +750,7 @@ namespace Conformance
         GlobalData& globalData = GetGlobalData();
         std::shared_ptr<IGraphicsPlugin> graphicsPlugin = globalData.GetGraphicsPlugin();
 
-#if defined(XR_USE_GRAPHICS_API_VULKAN)
-        std::unique_lock<std::mutex> vkLock = env.LockQueueIfVulkan(globalData);
-#endif  // defined(XR_USE_GRAPHICS_API_VULKAN)
+        std::unique_lock<std::mutex> queueLock = env.LockGraphicsQueue();
 
 #if defined(XR_USE_GRAPHICS_API_OPENGL)
         std::unique_lock<std::mutex> glLock = env.LockContextIfOpenGL(globalData);
@@ -788,6 +779,10 @@ namespace Conformance
                 XRC_CHECK_THROW_XRCMD(xrReleaseSwapchainImage(swapchain, &releaseInfo));
                 SleepMs(5);
             }
+
+            // All submitted graphics API commands that refer to swapchain
+            // must have completed execution before calling xrDestroySwapchain.
+            graphicsPlugin->Flush();
 
             XRC_CHECK_THROW_XRCMD(xrDestroySwapchain(swapchain));
         }

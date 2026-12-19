@@ -141,5 +141,10 @@ namespace Conformance
         CHECK(XR_SUCCESS == xrRequestExitSession(session));
 
         frameIterator.RunToSessionState(XR_SESSION_STATE_STOPPING);
+
+        // All submitted graphics API commands that refer to swapchain
+        // must have completed execution before calling xrDestroySwapchain
+        // (called by SwapchainCHECK).
+        graphicsPlugin->Flush();
     }
 }  // namespace Conformance

@@ -746,6 +746,13 @@ namespace Conformance
         bool sessionCreated = (optionFlags & createSession) != 0;
         bool graphicsSkipped = (optionFlags & skipGraphics) != 0;
 
+        // All submitted graphics API commands that refer to swapchain
+        // must have completed execution before it is destroyed,
+        // which includes xrDestroySession implicit destruction.
+        if (!swapchainVector.empty()) {
+            GetGlobalData().graphicsPlugin->Flush();
+        }
+
         optionFlags = 0;
         systemId = XR_NULL_SYSTEM_ID;
         sessionCreateResult = XR_SUCCESS;
