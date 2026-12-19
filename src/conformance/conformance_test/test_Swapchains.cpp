@@ -47,7 +47,7 @@ namespace Conformance
             ClearAndRender,
             ClearWithCompute,
         };
-    }
+    }  // namespace
 
     static void DoRenderTest(ISwapchainImageData* swapchainImages, XrEnvironmentBlendMode ebm, uint32_t colorImageCount,
                              const XrSwapchainCreateInfo& colorCreateInfo, XrSwapchain colorSwapchain, RenderTestRoutine renderRoutine)
@@ -322,8 +322,13 @@ namespace Conformance
         if (XR_SUCCEEDED(resultOfXrCreateSwapchain)) {
             TestSwapchainHandle(swapchainCreateInfo.format, &tp, swapchainCreateInfo, swapchain);
 
+            // All submitted graphics API commands that refer to swapchain
+            // must have completed execution before calling xrDestroySwapchain.
+            GetGlobalData().graphicsPlugin->Flush();
+
             CHECK_RESULT_SUCCEEDED(xrDestroySwapchain(swapchain));
 
+            // Flush again, now to release the memory of the destroyed swapchain.
             GetGlobalData().graphicsPlugin->ClearSwapchainCache();
             GetGlobalData().graphicsPlugin->Flush();
         }
@@ -772,6 +777,10 @@ namespace Conformance
                 }
             }
         }
+
+        // All submitted graphics API commands that refer to swapchain
+        // must have completed execution before calling xrDestroySwapchain
+        graphicsPlugin->Flush();
 
         REQUIRE_RESULT_UNQUALIFIED_SUCCESS(xrDestroySwapchain(swapchain));
     }

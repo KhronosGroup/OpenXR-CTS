@@ -1259,7 +1259,7 @@ namespace Conformance
     void D3D12GraphicsPlugin::Flush()
     {
         if (m_queueWrapper) {
-            m_queueWrapper->CPUWaitOnFence();
+            m_queueWrapper->CPUWaitForIdle();
         }
     }
 

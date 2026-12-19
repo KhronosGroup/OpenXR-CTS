@@ -426,7 +426,8 @@ namespace Conformance
 
     void OpenGLESGraphicsPlugin::Flush()
     {
-        GL(glFlush());
+        // Wait for completion, glFlush only guarantees that the commands will complete eventually.
+        GL(glFinish());
     }
 
     bool OpenGLESGraphicsPlugin::InitializeDevice(XrInstance instance, XrSystemId systemId, bool checkGraphicsRequirements,

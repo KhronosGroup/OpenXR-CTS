@@ -15,6 +15,7 @@
 // limitations under the License.
 
 #include "conformance_framework.h"
+#include "graphics_plugin.h"
 #include "conformance_utils.h"
 #include "utilities/bitmask_generator.h"
 #include "utilities/xrduration_literals.h"
@@ -138,6 +139,10 @@ namespace Conformance
         CHECK(XR_SUCCESS == xrRequestExitSession(session));
 
         frameIterator.RunToSessionState(XR_SESSION_STATE_STOPPING);
+
+        // All submitted graphics API commands that refer to swapchain
+        // must have completed execution before calling xrDestroySwapchain.
+        graphicsPlugin->Flush();
 
         for (const XrSwapchain& swapchain : depthSwapchains) {
             CHECK(XR_SUCCESS == xrDestroySwapchain(swapchain));

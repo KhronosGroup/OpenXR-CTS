@@ -87,6 +87,15 @@ namespace Conformance
         m_cpuWaited = true;
     }
 
+    void D3D12QueueWrapper::CPUWaitForIdle()
+    {
+        ++m_fenceValue;
+        XRC_CHECK_THROW_HRCMD(m_cmdQueue->Signal(m_fence.Get(), m_fenceValue));
+        m_cpuWaited = false;
+
+        CPUWaitOnFence();
+    }
+
     void D3D12QueueWrapper::GPUWaitOnOtherFence(ID3D12Fence* otherFence, uint64_t otherFenceValue)
     {
         XRC_CHECK_THROW_HRCMD(m_cmdQueue->Wait(otherFence, otherFenceValue));

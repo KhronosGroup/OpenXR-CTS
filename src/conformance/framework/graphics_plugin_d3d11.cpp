@@ -40,6 +40,7 @@
 
 #include <algorithm>
 #include <array>
+#include <thread>
 #include <windows.h>
 
 using namespace Microsoft::WRL;
@@ -418,9 +419,27 @@ namespace Conformance
 
     void D3D11GraphicsPlugin::Flush()
     {
+        if (!d3d11Device || !d3d11DeviceContext) {
+            return;
+        }
+
+        // There is no direct way to wait for the GPU, but an event query completes once all commands issued before it have.
+        const D3D11_QUERY_DESC queryDesc{D3D11_QUERY_EVENT, 0};
+        ComPtr<ID3D11Query> query;
+        const HRESULT hr = d3d11Device->CreateQuery(&queryDesc, query.ReleaseAndGetAddressOf());
+        if (SUCCEEDED(hr)) {
+            d3d11DeviceContext->End(query.Get());
+        }
+
         // https://docs.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-flush
-        if (d3d11DeviceContext)
-            d3d11DeviceContext->Flush();
+        d3d11DeviceContext->Flush();
+
+        if (SUCCEEDED(hr)) {
+            // S_FALSE means not completed yet. Any error, such as the device being removed, also ends the wait.
+            while (d3d11DeviceContext->GetData(query.Get(), nullptr, 0, 0) == S_FALSE) {
+                std::this_thread::yield();
+            }
+        }
     }
 
     void D3D11GraphicsPlugin::ShutdownDevice()
