@@ -725,6 +725,11 @@ namespace Conformance
 #endif  // !defined(NDEBUG)
 #endif  // !defined(OS_APPLE_MACOS)
 
+        // The CTS outputs Linear colour in its shaders,
+        // so we need to enable this flag to correctly output sRGB bytes
+        // when writing to an sRGB framebuffer.
+        XRC_CHECK_THROW_GLCMD(glEnable(GL_FRAMEBUFFER_SRGB));
+
         XRC_CHECK_THROW_GLCMD(glGenFramebuffers(1, &m_swapchainFramebuffer));
         //ReportF("Got fb %d", m_swapchainFramebuffer);
 
